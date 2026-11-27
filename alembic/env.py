@@ -5,6 +5,8 @@ from alembic import context
 from app.database import Base, engine
 from app.models.check import CheckModel
 from app.models.monitor import MonitorModel
+from app.models.user import UserModel
+from app.models.session import SessionModel
 
 
 # this is the Alembic Config object, which provides

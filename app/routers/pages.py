@@ -89,3 +89,16 @@ async def get_monitor_history(
             "checks": checks,
         }
     )
+
+
+@router.get(
+    "/auth/login",
+    response_class=HTMLResponse
+)
+async def get_login_page(
+    incoming_request: Request,   
+):
+    return templates.TemplateResponse(
+        request=incoming_request,
+        name="login.html"
+    )

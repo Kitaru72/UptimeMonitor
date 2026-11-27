@@ -9,6 +9,8 @@ from app.routers.checks import router as check_router
 from app.routers.batch_checks import router as batch_check_router
 from app.routers.service import router as service_router
 from app.routers.pages import router as pages_router
+from app.routers.users import router as user_router
+from app.routers.auth import router as auth_router
 
 
 @asynccontextmanager
@@ -41,3 +43,5 @@ app.include_router(check_router)
 app.include_router(batch_check_router)
 app.include_router(service_router)
 app.include_router(pages_router)
+app.include_router(user_router)
+app.include_router(auth_router)
