@@ -12,10 +12,6 @@ class MonitorModel(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     url: Mapped[str] = mapped_column(unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True,))
-    is_active: Mapped[bool] = mapped_column(
-        default=True,
-        server_default=true(),
-    )
     last_checked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
