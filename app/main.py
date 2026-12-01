@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 
 from app.scheduler import create_scheduler
 from app.routers.monitors import router as monitors_router
@@ -11,6 +12,8 @@ from app.routers.service import router as service_router
 from app.routers.pages import router as pages_router
 from app.routers.users import router as user_router
 from app.routers.auth import router as auth_router
+
+from app.exceptions import NotAuthenticatedException
 
 
 @asynccontextmanager
@@ -37,6 +40,15 @@ app = FastAPI(
     redoc_url=redoc_url,
     openapi_url=openapi_url
 )
+
+@app.exception_handler(NotAuthenticatedException)
+async def redirect_to_login(
+    request: Request, exc: NotAuthenticatedException
+):
+    return RedirectResponse(
+        url="/auth/login",
+        status_code=303
+    )
 
 app.include_router(monitors_router)
 app.include_router(check_router)

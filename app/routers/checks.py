@@ -1,17 +1,19 @@
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query, status
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, exists
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_async_db
 from app.models.check import CheckModel
-from app.models.monitor import MonitorModel
+from app.models.monitor import MonitorModel, MonitorSubscriptionModel
+from app.models.user import UserModel
 from app.schemas.check import Check
 from app.schemas.pagination import PaginatedResponse
 from app.services.checker import check_url
+from app.dependencies import get_current_user
 
 
 router = APIRouter(
@@ -27,15 +29,26 @@ router = APIRouter(
 async def get_checks(
     monitor_id: int,
     db: AsyncSession = Depends(get_async_db),
+    current_user: UserModel = Depends(get_current_user),
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0
 ):
-    monitor = await db.get(MonitorModel, monitor_id)
+    stmt = (
+        select(MonitorModel)
+        .where(
+            MonitorModel.id == monitor_id,
+            exists().where(
+                MonitorSubscriptionModel.monitor_id == MonitorModel.id,
+                MonitorSubscriptionModel.user_id == current_user.id
+            )
+        )
+    )
 
+    monitor = await db.scalar(stmt)
     if monitor is None:
         raise HTTPException(
-            status_code=404,
-            detail="Monitor not found",
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Monitor not found"
         )
 
     count_statement = select(func.count()).select_from(CheckModel).where(CheckModel.monitor_id == monitor_id)
@@ -62,18 +75,31 @@ async def get_checks(
 @router.post(
     "",
     response_model=Check,
-    status_code=201,
+    status_code=status.HTTP_201_CREATED,
 )
-async def create_check(monitor_id: int, db: AsyncSession = Depends(get_async_db)):
-    monitor = await db.get(MonitorModel, monitor_id)
+async def create_check(
+    monitor_id: int,
+    current_user: UserModel = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db)
+):
+    stmt = (
+        select(MonitorModel)
+        .where(
+            MonitorModel.id == monitor_id,
+            exists().where(
+                MonitorSubscriptionModel.monitor_id == MonitorModel.id,
+                MonitorSubscriptionModel.user_id == current_user.id
+            )
+        )
+    )
+    
+    monitor = await db.scalar(stmt)
 
     if monitor is None:
         raise HTTPException(
             status_code=404,
             detail="Monitor not found",
         )
-    if not monitor.is_active:
-        monitor.is_active = True
 
     check_result = await check_url(monitor.url)
 
