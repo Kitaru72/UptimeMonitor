@@ -17,6 +17,16 @@ from app.database import get_async_db
 from app.services.passwords import verify_password
 from app.dependencies import get_current_user
 
+
+raw_cookie_secure_value = os.getenv("SESSION_COOKIE_SECURE", "true")
+normalize_cookie_secure_value = raw_cookie_secure_value.strip().lower()
+
+if normalize_cookie_secure_value not in {"true", "false"}:
+    raise ValueError("SESSION_COOKIE_SECURE должен быть true или false")
+
+SESSION_COOKIE_SECURE = normalize_cookie_secure_value == "true"
+
+
 HOURS = int(os.getenv("TOKEN_EXPIRE_HOURS", 48))
 if HOURS <=0:
         raise ValueError("TOKEN_EXPIRE_HOURS должен быть положительным целым числом")
@@ -78,7 +88,8 @@ async def user_auth(
             httponly=True,
             samesite="lax",
             path="/",
-            max_age=int(TOKEN_EXPIRE_DELTA.total_seconds())
+            max_age=int(TOKEN_EXPIRE_DELTA.total_seconds()),
+            secure=SESSION_COOKIE_SECURE
         )
         return {"message": "Credentials verified"}
     
@@ -131,5 +142,6 @@ async def user_logout(
 
     response.delete_cookie(
         key="session",
-        path="/"
+        path="/",
+        secure=SESSION_COOKIE_SECURE
     )
