@@ -26,17 +26,31 @@
 
   }
 
+  .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
   li + li {
     margin-top: 8px;
   }
 </style>
 
 
-<h1>{{ title }}</h1>
+<header class="page-header">
+  <h1>{{ title }}</h1>
+
+  <div class="account">
+    <span>{{ username }}</span>
+    <button type="button" id="logout-button">Выйти</button>
+  </div>
+</header>
+
 <p>UptimeMonitor - сервис для мониторинга доступности веб-ресурсов</p>
 
 <ul>
-    {% for monitor in monitors %}
+    {% for monitor, subscription in monitor_rows %}
     <li><a
         href="{{monitor.url}}"
         target="_blank"
@@ -44,12 +58,12 @@
         >
         {{monitor.url}}
       </a>
-        {% if monitor.is_active %}
+        {% if subscription.is_active %}
             <span class="badge badge-active">Активен</span>
             <button
             type="button"
             class="pause-button"
-            onclick="pauseMonitor({{ monitor.id }})"
+            data-monitor-id="{{ monitor.id }}"
             >
               Пауза
             </button>
@@ -58,7 +72,7 @@
             <button
             type="button"
             class="resume-button"
-            onclick="resumeMonitor({{ monitor.id }})"
+            data-monitor-id="{{ monitor.id }}"
             >
             Возобновить
           </button>
@@ -74,6 +88,7 @@
     <li>Мониторов пока нет</li>
     {% endfor %}
 </ul>
+
 
 <script>
   async function pauseMonitor(monitorId) {
@@ -108,4 +123,27 @@
       alert("Не удалось связаться с сервером");
     }
   }
+
+  
+  const pauseButtons = document.querySelectorAll(".pause-button")
+  
+  for(const button of pauseButtons) {
+    button.addEventListener("click", function () {
+      const monitorId = button.dataset.monitorId;
+      pauseMonitor(monitorId)
+    })
+  }
+
+
+  const resumeButtons = document.querySelectorAll(".resume-button")
+
+  for(const button of resumeButtons) {
+    button.addEventListener("click", function () {
+      const monitorId = button.dataset.monitorId;
+      resumeMonitor(monitorId)
+    })
+  }
+
 </script>
+
+{% include "_logout_script.html" %}

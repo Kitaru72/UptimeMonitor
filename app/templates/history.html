@@ -1,10 +1,24 @@
 <style>
+  .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
     li + li {
         margin-top: 8px;
     }
 </style>
 
-<h1>{{ title }}</h1>
+<header class="page-header">
+  <h1>{{ title }}</h1>
+
+  <div class="account">
+    <span>{{ username }}</span>
+    <button type="button" id="logout-button">Выйти</button>
+  </div>
+</header>
+
 <ul>
   {% for check in checks %}
     <li>
@@ -24,3 +38,5 @@
   {% endfor %}
 </ul>
 <a href="/">На главную</a>
+
+{% include "_logout_script.html" %}

@@ -1,0 +1,80 @@
+<style>
+  .login-button{
+    display: block;
+    margin-top: 15px;
+  }
+  
+  .field{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 15px;
+  }
+
+  .login-form{
+    max-width: 300px;
+  }
+</style>
+
+
+<h1>UptimeMonitor</h1>
+<h2>Войдите в аккаунт</h2>
+
+<form id="login-form" action="/auth/login" method="POST" class="login-form">
+    <div class="field">
+        <label for="login">Имя пользователя</label>
+        <input
+            type="text"
+            minlength="4"
+            maxlength="50"
+            id="login"
+            name="login"
+            required
+        >
+    </div>
+
+    <div class="field">
+        <label for="password">Пароль</label>
+        <input
+            type="password"
+            minlength="12"
+            maxlength="128"
+            id="password"
+            name="password"
+            required
+        >
+    </div>
+
+    <button type="submit" class="login-button">
+        Войти
+    </button>
+
+    <p id="login-error"></p>
+</form>
+
+<script>
+    const form = document.getElementById("login-form");
+
+    form.addEventListener("submit", async function(event){
+        event.preventDefault();
+        
+        const credentials = {
+            username: document.getElementById("login").value,
+            password: document.getElementById("password").value
+        }
+
+        const response = await fetch("/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(credentials)
+        })
+
+        if (response.ok) {
+            window.location.href = "/"
+        }
+
+        if (response.status === 401) {
+            document.getElementById("login-error").textContent = "Неверный логин или пароль"
+        }
+    })
+</script>

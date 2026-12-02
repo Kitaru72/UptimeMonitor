@@ -7,6 +7,7 @@ from app.main import app
 from app.database import get_async_db
 from app.models.check import CheckModel
 from app.models.monitor import MonitorModel
+from app.dependencies import get_current_user
 
 
 FAKE_MONITORS = [
@@ -100,7 +101,8 @@ FAKE_CHECKS = [
 def client():
     async def get_fake_db():
         yield FakeDb(monitors=FAKE_MONITORS, checks=FAKE_CHECKS)
-
+        
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=10)
     app.dependency_overrides[get_async_db] = get_fake_db
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -120,6 +122,10 @@ class FakeDb:
 
     async def scalar(self, statement):
         query = str(statement)
+
+        if statement.column_descriptions[0]["entity"] is MonitorModel:
+            monitor_id = statement.compile().params["id_1"]
+            return await self.get(MonitorModel, monitor_id)
         if "FROM monitors" in query:
             return len(self.monitors)
         if "FROM checks" in query:
@@ -204,7 +210,8 @@ def client_with_pagination():
     """Клиент, который возвращает только 2 монитора (как будто LIMIT сработал)"""
     async def get_fake_db():
         yield FakeDb(monitors=FAKE_MONITORS[1:3])  # offset=1, limit=2
-    
+        
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=10)
     app.dependency_overrides[get_async_db] = get_fake_db
     yield TestClient(app)
     app.dependency_overrides.clear()

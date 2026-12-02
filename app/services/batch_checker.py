@@ -2,10 +2,10 @@ import asyncio
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, exists
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.monitor import MonitorModel
+from app.models.monitor import MonitorModel, MonitorSubscriptionModel
 from app.models.check import CheckModel
 from app.services.checker import check_url
 
@@ -21,12 +21,22 @@ async def check_urls(urls: list[str], semaphore: asyncio.Semaphore) -> list[dict
     return results
 
 
-async def run_active_monitors_checks(db: AsyncSession) -> list[CheckModel]:
+async def run_active_monitors_checks(db: AsyncSession, user_id: int | None = None) -> list[CheckModel]:
     sem = asyncio.Semaphore(10)
+
+    active_subscription = exists().where(
+        MonitorSubscriptionModel.monitor_id == MonitorModel.id,
+        MonitorSubscriptionModel.is_active.is_(True)
+    )
+
+    if user_id is not None:
+        active_subscription = active_subscription.where(
+            MonitorSubscriptionModel.user_id == user_id
+        )
 
     statement = (
         select(MonitorModel)
-        .where(MonitorModel.is_active.is_(True))
+        .where(active_subscription)
         .order_by(MonitorModel.id)
     )
     result = await db.scalars(statement)

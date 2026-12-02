@@ -1,0 +1,22 @@
+<script>
+async function logout() {
+    try {
+      const response = await fetch(`/auth/logout`, {method: "POST"});
+
+      if (response.ok) {
+        window.location.replace("/auth/login")
+      } else {
+        alert("Не удалось выйти")
+      }
+    } catch {
+      alert("Не удалось связаться с сервером")
+    }
+  }
+
+  
+const logoutButton = document.querySelector("#logout-button")
+
+logoutButton.addEventListener("click", function () {
+    logout();
+});
+</script>
