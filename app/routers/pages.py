@@ -2,7 +2,7 @@ from typing import Annotated
 from pathlib import Path
 
 from fastapi import APIRouter, Request, Depends, Query, HTTPException, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select, exists, join
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +11,7 @@ from app.models.monitor import MonitorModel, MonitorSubscriptionModel
 from app.models.check import CheckModel
 from app.database import get_async_db
 from app.models.user import UserModel
-from app.dependencies import get_current_user, check_auth
+from app.dependencies import get_current_user, check_auth, get_optional_user
 
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
@@ -120,9 +120,27 @@ async def get_monitor_history(
     response_class=HTMLResponse
 )
 async def get_login_page(
-    incoming_request: Request,   
+    incoming_request: Request,
+    current_user: UserModel | None = Depends(get_optional_user)
 ):
+    if current_user is not None:
+        return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
     return templates.TemplateResponse(
         request=incoming_request,
         name="login.html"
+    )
+
+@router.get(
+    "/register",
+    response_class=HTMLResponse
+)
+async def get_register_page(
+    incoming_request: Request,
+    current_user: UserModel | None = Depends(get_optional_user)
+):
+    if current_user is not None:
+        return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+    return templates.TemplateResponse(
+        request=incoming_request,
+        name="register.html"
     )
