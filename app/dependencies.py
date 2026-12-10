@@ -58,3 +58,15 @@ async def check_auth(
         if exc.status_code == status.HTTP_401_UNAUTHORIZED:
             raise NotAuthenticatedException() from exc
         raise
+
+
+async def get_optional_user(
+    session: str | None = Cookie(default=None),
+    db: AsyncSession = Depends(get_async_db)
+) -> UserModel | None:
+    try:
+        return await get_current_user(session=session, db=db)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            return None
+        raise

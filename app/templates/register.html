@@ -1,0 +1,90 @@
+<style>
+  .register-button{
+    display: block;
+    margin-top: 15px;
+  }
+  
+  .field{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 15px;
+  }
+
+  .register-form{
+    max-width: 300px;
+  }
+
+  .login-link{
+    margin-top: 24px;
+  }
+</style>
+
+
+<h1>UptimeMonitor</h1>
+<h2>Регистрация</h2>
+
+<form id="register-form" method="POST" class="register-form">
+    <div class="field">
+        <label for="login">Имя пользователя</label>
+        <input
+            type="text"
+            minlength="4"
+            maxlength="50"
+            id="login"
+            name="login"
+            required
+        >
+    </div>
+
+    <div class="field">
+        <label for="password">Пароль</label>
+        <input
+            type="password"
+            minlength="12"
+            maxlength="128"
+            id="password"
+            name="password"
+            required
+        >
+    </div>
+
+    <button type="submit" class="register-button">
+        Зарегистрироваться
+    </button>
+
+    <p id="register-error"></p>
+</form>
+
+<p class="login-link">
+    Уже есть аккаунт? <a href="/auth/login">Войти</a>
+</p>
+
+<script>
+    const form = document.getElementById("register-form");
+
+    form.addEventListener("submit", async function(event){
+        event.preventDefault();
+        
+        const credentials = {
+            username: document.getElementById("login").value,
+            password: document.getElementById("password").value
+        }
+
+        const response = await fetch("/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(credentials)
+        })
+
+        if (response.ok) {
+            window.location.href = "/auth/login"
+        }
+
+        if (response.status === 409) {
+            document.getElementById("register-error").textContent = "Этот логин уже занят";
+        } else if (response.status === 422) {
+            document.getElementById("register-error").textContent = "Проверьте требования к логину и паролю";
+}
+    })
+</script>
