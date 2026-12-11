@@ -26,6 +26,20 @@
 
   }
 
+  .add-monitor-form{
+    max-width: 600px
+  }
+  
+  .add-monitor-form button{
+    margin-top: 12px;
+  }
+
+  #monitor-url{
+    display: block;
+    width: 75%;
+    box-sizing: border-box;
+  }
+
   .page-header{
     display: flex;
     justify-content: space-between;
@@ -48,6 +62,16 @@
 </header>
 
 <p>UptimeMonitor - сервис для мониторинга доступности веб-ресурсов</p>
+<p>Проверки каждые 3 минуты</p>
+
+<form id="add-monitor-form" method="POST" class="add-monitor-form">
+  <div class="field">
+    <label for="monitor-url">Адрес сайта</label>
+    <input id="monitor-url" type="url" required placeholder="https://example.com/"> 
+    <button type="submit">Добавить монитор</button>
+    <p id="add-monitor-error" role="status"></p>
+  </div>
+</form>
 
 <ul>
     {% for monitor, subscription in monitor_rows %}
@@ -88,7 +112,6 @@
     <li>Мониторов пока нет</li>
     {% endfor %}
 </ul>
-
 
 <script>
   async function pauseMonitor(monitorId) {
@@ -143,6 +166,33 @@
       resumeMonitor(monitorId)
     })
   }
+
+
+const addMonitorForm = document.getElementById("add-monitor-form");
+const addMonitorError = document.getElementById("add-monitor-error");
+
+addMonitorForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    addMonitorError.textContent = "";
+
+    const url = document.getElementById("monitor-url").value;
+
+    try {
+        const response = await fetch("/monitors", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: url })
+        });
+
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            addMonitorError.textContent = "Не удалось добавить монитор.";
+        }
+    } catch {
+        addMonitorError.textContent = "Не удалось связаться с сервером.";
+    }
+});
 
 </script>
 
